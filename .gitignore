@@ -8,4 +8,5 @@ venv/
 dist/
 .vercel/
 .vercel_python_packages/
+gh-build/
 .DS_Store
