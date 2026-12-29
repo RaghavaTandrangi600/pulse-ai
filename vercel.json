@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "frontend/dist",
   "functions": {
@@ -9,6 +10,9 @@
     }
   },
   "rewrites": [
-    { "source": "/api/(?<pulse_path>.*)", "destination": "/api/index?__pulse_path=$pulse_path" }
+    {
+      "source": "/api/(?<pulse_path>.*)",
+      "destination": "/api/index?__pulse_path=$pulse_path"
+    }
   ]
 }
