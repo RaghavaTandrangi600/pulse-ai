@@ -11,8 +11,8 @@
   },
   "rewrites": [
     {
-      "source": "/api/(?<pulse_path>.*)",
-      "destination": "/api/index?__pulse_path=$pulse_path"
+      "source": "/api/:path*",
+      "destination": "/api/index"
     }
   ]
 }

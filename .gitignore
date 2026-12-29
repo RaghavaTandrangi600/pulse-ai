@@ -6,4 +6,6 @@ backend/.env
 .venv/
 venv/
 dist/
+.vercel/
+.vercel_python_packages/
 .DS_Store
