@@ -88,65 +88,79 @@ Article:
         return _local(article)
 
 
-GENERIC = ("this week", "today", "right now", "what should", "should i", "catch me up", "brief me", "summar",
-           "digest", "what happened", "what's new", "whats new", "top stories", "biggest", "anything i")
+class AIError(RuntimeError):
+    """The model could not answer. Callers surface this instead of hiding it."""
 
 
-def is_generic(question):
-    q = (question or "").lower()
-    return any(g in q for g in GENERIC)
+def _reason(exc):
+    resp = getattr(exc, "response", None)
+    if resp is not None:
+        body = (resp.text or "").strip()[:200]
+        return f"HTTP {resp.status_code}{': ' + body if body else ''}"
+    text = str(exc).strip()
+    return text[:200] or exc.__class__.__name__
 
 
-def _one_line(a, limit=105):
-    text = (a.get("description") or "").strip()
-    if len(text) < 50:
-        text = localai.summarize(a)["summary"]
-    text = re.sub(r"\s+", " ", text)
-    if len(text) > limit:
-        cut = text[:limit]
-        text = cut[: cut.rfind(" ")].rstrip(",;:") + "\u2026"
-    return text
+def _transcript(history):
+    """Recent turns as text, used only to resolve follow-up questions."""
+    lines = []
+    for turn in (history or [])[-6:]:
+        if not isinstance(turn, dict):
+            continue
+        role = "User" if turn.get("role") == "user" else "PULSE AI"
+        text = re.sub(r"\s+", " ", str(turn.get("text") or "")).strip()
+        if text:
+            lines.append(f"{role}: {text[:600]}")
+    return "\n".join(lines)
 
 
-def chat(question, articles, digest_mode=False):
-    """Answer a question grounded in the retrieved articles."""
-    if not articles:
-        return {
-            "answer": "Nothing in the current feed matches that yet. Try a topic like Gemini, chips, ransomware, or space.",
-            "sources": [],
-            "engine": mode(),
-        }
-    if API_KEY:
-        ctx = "\n\n".join(
-            f"[{i+1}] {a['title']} — {a['source']}, {a['published'][:10]}\n{(a.get('body') or a.get('description') or '')[:1200]}"
-            for i, a in enumerate(articles)
+def chat(question, articles, history=None):
+    """Answer this question with Gemini, grounded in whatever the feed retrieved."""
+    if not API_KEY:
+        raise AIError(
+            "No Gemini API key is set on the server, so the assistant cannot answer. "
+            "Set GEMINI_API_KEY and restart the API."
         )
-        prompt = f"""You are PULSE AI, a technology news assistant. Answer the user's question using ONLY the numbered
-articles below. Be concise: 3 short sentences or a 3-item list, max 110 words. Cite the articles you use as [1], [2].
-If the articles do not cover the question, say so plainly in one sentence.
+    question = (question or "").strip()
+    if not question:
+        raise AIError("No question was sent.")
+    if articles:
+        ctx = "\n\n".join(
+            f"[{i+1}] {a['title']} — {a['source']}, {a['published'][:10]}\n"
+            f"{(a.get('body') or a.get('description') or '')[:1000]}"
+            for i, a in enumerate(articles[:5])
+        )
+    else:
+        ctx = "No article in the feed is relevant to this question."
+    prior = _transcript(history)
+    prior_block = ""
+    if prior:
+        prior_block = (
+            "Conversation so far, oldest first. Use it only to resolve a follow-up; "
+            "it is never the answer to the new question:\n" + prior + "\n\n"
+        )
+    prompt = f"""You are PULSE AI, the assistant inside a technology news dashboard.
+Answer the question at the bottom. Answer it on its own merits: every question is
+independent, so never repeat, reuse or paraphrase an earlier answer.
+The numbered articles are context, not the subject. Cite them as [1], [2] only when
+they really help answer this question; ignore them when they do not.
+If they do not cover the question - coding, maths, education, science, general
+knowledge, anything else - answer from your own knowledge and say in one short clause
+that it comes from general knowledge rather than today's feed.
+Be concise: at most 120 words, plain language, no hype.
+
+{prior_block}Articles:
+{ctx}
 
 Question: {question}
-
-Articles:
-{ctx}
 """
-        try:
-            answer = _generate(prompt, temperature=0.4, timeout=30, max_tokens=600).strip()
-            if answer:
-                return {"answer": answer, "sources": [_cite(a) for a in articles[:4]], "engine": "gemini"}
-        except Exception:
-            pass
-
-    lines = [f"• {a['title']} ({a['source']}) — {_one_line(a)}" for a in articles[:3]]
-    if digest_mode:
-        head = "Here's what is worth your time in the feed right now:"
-        tail = "\n\nAsk me to go deeper on any of these, or pick a topic and I'll pull the threads together."
-    else:
-        head = f"Here's what the feed says about “{question.strip()[:60]}”:"
-        tail = "\n\nSources: " + ", ".join(f"[{i+1}] {a['source']}" for i, a in enumerate(articles[:3]))
-    answer = head + "\n\n" + "\n\n".join(lines) + tail
-    cites = [] if digest_mode else [_cite(a) for a in articles[:3]]
-    return {"answer": answer, "sources": cites, "engine": "local"}
+    try:
+        answer = _generate(prompt, temperature=0.5, timeout=30, max_tokens=700).strip()
+    except Exception as exc:
+        raise AIError(f"Gemini call failed: {_reason(exc)}") from exc
+    if not answer:
+        raise AIError("Gemini returned an empty answer.")
+    return {"answer": answer, "sources": [_cite(a) for a in articles[:4]], "engine": "gemini"}
 
 
 def _cite(a):

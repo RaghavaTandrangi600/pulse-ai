@@ -168,3 +168,21 @@ Both paths produce the same JSON shape, so the UI never knows the difference.
 - Ports: backend `8000`, dev frontend `5173` (Vite proxies `/api` → `8000`).
 - `npm run build` writes `frontend/dist`; the backend serves it automatically if present.
 - Deep links for demos: `#chat`, `#feed`, `#trending`, `#brief`.
+
+## Chat assistant
+
+The assistant answers with a real model - the question you type plus the last few turns go to the model, and a failure is shown as a failure, never as a canned reply.
+
+**GitHub Pages build (no server).** Connect a free Gemini key once per browser: open
+`https://<your-pages-url>/?gkey=YOUR_KEY`. The key stays in that browser's local storage,
+is stripped from the address bar, and is never committed. Get a key at
+https://aistudio.google.com/apikey (free tier is enough).
+
+Without a key the assistant still answers, through a free anonymous model that allows one
+answer every 45 seconds, and it says so when that limit is hit.
+
+**Local or hosted API.** Set `GEMINI_API_KEY` (see `backend/.env.example`) and restart. With
+no key set, `/api/chat` returns a clear 503 explaining what is missing instead of inventing
+an answer.
+
+Ten-question smoke test of the shipped chat path: `node scripts/test_chat.mjs`.

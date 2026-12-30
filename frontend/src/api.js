@@ -1,3 +1,5 @@
+import { askModel } from './lib/aiChat.js'
+
 const BASE = import.meta.env.VITE_API_BASE || ''
 
 // The GitHub Pages build has no server, so it reads frozen JSON from public/data
@@ -21,8 +23,45 @@ async function post(path, body) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body || {})
   })
-  if (!res.ok) throw new Error(`${path} failed (${res.status})`)
+  if (!res.ok) {
+    let detail = ''
+    try {
+      const data = await res.json()
+      detail = data.detail || data.error || ''
+    } catch (e) {
+      detail = ''
+    }
+    throw new Error(detail || `${path} failed (${res.status})`)
+  }
   return res.json()
+}
+
+/* ---------- the model the assistant talks to ---------- */
+
+// No key is committed to this repo. A private build can pass one in as
+// VITE_GEMINI_KEY; otherwise the key is supplied once per browser with
+// ?gkey=... - it is kept in localStorage and stripped from the address bar.
+// Without a key the assistant still answers, through a free anonymous model,
+// which is rate limited and says so when it is.
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash'
+const KEY_STORAGE = 'pulse-ai.gemini-key'
+
+function geminiKey() {
+  let key = ''
+  try {
+    const url = new URL(window.location.href)
+    const fromLink = (url.searchParams.get('gkey') || '').trim()
+    if (fromLink) {
+      window.localStorage.setItem(KEY_STORAGE, fromLink)
+      url.searchParams.delete('gkey')
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+      key = fromLink
+    }
+    if (!key) key = window.localStorage.getItem(KEY_STORAGE) || ''
+  } catch (e) {
+    key = ''
+  }
+  return (key || import.meta.env.VITE_GEMINI_KEY || '').trim()
 }
 
 /* ---------- static mode ---------- */
@@ -84,7 +123,9 @@ function words(text) {
     .filter((w) => w.length > 2 && !STOP.has(w))
 }
 
-async function staticChat(message) {
+// The static build has no server, so it asks the model straight from the
+// browser. The question is sent as asked; feed articles are only context.
+async function staticChat(message, history = []) {
   const items = await corpus()
   const terms = [...new Set(words(message))]
   const scored = items
@@ -104,16 +145,23 @@ async function staticChat(message) {
     .filter((x) => x.score > 0)
     .sort((x, y) => y.score - x.score)
 
-  const picked = (scored.length ? scored.slice(0, 4).map((x) => x.a) : items.slice(0, 3))
-  const opener = scored.length
-    ? `Here's what the feed says about “${message.trim()}”:`
-    : `Nothing in the feed matches that exactly, so here is what is worth your time right now:`
-  const lines = picked.map(
-    (a) => `• ${a.title} (${a.source}) — ${(a.summary || a.description || '').slice(0, 220)}`
-  )
+  const picked = scored.slice(0, 4).map((x) => x.a)
+  const key = geminiKey()
+  let answer
+  let engine
+  try {
+    ;({ answer, engine } = await askModel({ question: message, history, articles: picked, key, model: GEMINI_MODEL }))
+  } catch (e) {
+    if (!key && ['rate_limited', 'upstream', 'network'].includes(e.code)) {
+      const page = `${window.location.origin}${window.location.pathname}`
+      throw new Error(`${e.message} Connect a free Gemini key once to remove the limit: open ${page}?gkey=YOUR_KEY`)
+    }
+    throw e
+  }
   return {
-    answer: [opener, '', ...lines].join('\n'),
-    sources: picked.map((a) => ({ title: a.title, url: a.url, source: a.source }))
+    answer,
+    sources: picked.map((a) => ({ id: a.id, title: a.title, url: a.url, source: a.source })),
+    engine
   }
 }
 
@@ -131,7 +179,7 @@ export const api = STATIC
         if (!found) throw new Error('article not found')
         return found
       },
-      chat: (message) => staticChat(message),
+      chat: (message, history) => staticChat(message, history),
       refresh: async () => ({
         note: 'Static demo build — the live RSS refresh needs the API server, which runs locally with uvicorn.'
       })
@@ -142,6 +190,6 @@ export const api = STATIC
       breaking: () => get('/api/breaking'),
       articles: (p) => get('/api/articles', p),
       article: (id) => get(`/api/articles/${id}`),
-      chat: (message) => post('/api/chat', { message }),
+      chat: (message, history) => post('/api/chat', { message, history: history || [] }),
       refresh: () => post('/api/refresh')
     }

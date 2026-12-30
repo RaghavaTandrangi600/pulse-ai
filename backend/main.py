@@ -87,11 +87,13 @@ def chat(body: ChatIn):
     question = (body.message or "").strip()
     if not question:
         raise HTTPException(status_code=400, detail="message is required")
-    generic = ai.is_generic(question)
-    context = store.digest(3) if generic else store.retrieve(question, 5)
-    if not context:
-        context, generic = store.digest(3), True
-    return ai.chat(question, context, digest_mode=generic)
+    # Every question is answered on its own. The feed only supplies context;
+    # a question it does not cover is still answered by the model.
+    context = store.retrieve(question, 5)
+    try:
+        return ai.chat(question, context, history=body.history)
+    except ai.AIError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @app.post("/api/refresh")

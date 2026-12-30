@@ -13,6 +13,7 @@ export default function ChatDock({ open, setOpen, seedQuestion, clearSeed }) {
   const [messages, setMessages] = useState([
     {
       role: 'ai',
+      welcome: true,
       text: "I'm PULSE AI. I read every story in the feed and answer from them directly — ask about a company, a topic, or what changed this week."
     }
   ])
@@ -23,14 +24,17 @@ export default function ChatDock({ open, setOpen, seedQuestion, clearSeed }) {
   const ask = async (text) => {
     const q = (text || '').trim()
     if (!q || busy) return
+    // Earlier turns travel with the request so follow-ups resolve, but the new
+    // question is always the question the model is asked to answer.
+    const history = messages.filter((m) => !m.welcome).map((m) => ({ role: m.role, text: m.text }))
     setMessages((m) => [...m, { role: 'user', text: q }])
     setInput('')
     setBusy(true)
     try {
-      const res = await api.chat(q)
+      const res = await api.chat(q, history)
       setMessages((m) => [...m, { role: 'ai', text: res.answer, sources: res.sources }])
     } catch (e) {
-      setMessages((m) => [...m, { role: 'ai', text: 'That request failed — check the backend is running on port 8000.' }])
+      setMessages((m) => [...m, { role: 'ai', failed: true, text: `The assistant could not answer: ${e.message}` }])
     } finally {
       setBusy(false)
     }
