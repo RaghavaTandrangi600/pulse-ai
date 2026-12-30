@@ -26,8 +26,10 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   color: var(--accent-2);
-  background: var(--accent-soft);
+  /* opaque: the marquee scrolls underneath this label */
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
   border-right: 1px solid var(--accent-line);
+  box-shadow: 14px 0 18px -12px var(--surface);
   position: relative;
   z-index: 2;
 }
