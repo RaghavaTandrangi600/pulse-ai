@@ -158,11 +158,13 @@ async function staticChat(message, history = []) {
     }
     throw e
   }
-  return {
-    answer,
-    sources: picked.map((a) => ({ id: a.id, title: a.title, url: a.url, source: a.source })),
-    engine
-  }
+  // Only the stories the answer actually cites are sources; a retrieval that
+  // turned out to be irrelevant is not dressed up as one.
+  const sources = picked
+    .map((a, i) => ({ a, mark: `[${i + 1}]` }))
+    .filter(({ mark }) => answer.includes(mark))
+    .map(({ a }) => ({ id: a.id, title: a.title, url: a.url, source: a.source }))
+  return { answer, sources, engine }
 }
 
 /* ---------- public surface ---------- */

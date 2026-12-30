@@ -160,7 +160,8 @@ Question: {question}
         raise AIError(f"Gemini call failed: {_reason(exc)}") from exc
     if not answer:
         raise AIError("Gemini returned an empty answer.")
-    return {"answer": answer, "sources": [_cite(a) for a in articles[:4]], "engine": "gemini"}
+    cited = [_cite(a) for i, a in enumerate(articles[:4]) if f"[{i + 1}]" in answer]
+    return {"answer": answer, "sources": cited, "engine": "gemini"}
 
 
 def _cite(a):
