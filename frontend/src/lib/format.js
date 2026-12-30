@@ -1,16 +1,33 @@
-export const CATEGORY_STYLE = {
-  AI:         { color: '#8B7BFF', from: '#3B2E86', to: '#1B1440', glyph: '\u2726' },
-  Security:   { color: '#FB7185', from: '#5B1E2E', to: '#220C13', glyph: '\u26A1' },
-  Startups:   { color: '#FBBF24', from: '#5A4110', to: '#221806', glyph: '\u25B2' },
-  Hardware:   { color: '#22D3EE', from: '#0E4A57', to: '#06222A', glyph: '\u25A3' },
-  'Dev Tools':{ color: '#34D399', from: '#0F4A3A', to: '#062219', glyph: '\u2318' },
-  Space:      { color: '#60A5FA', from: '#1B3A6B', to: '#0A1730', glyph: '\u2727' },
-  Policy:     { color: '#F472B6', from: '#4F1D3C', to: '#1F0A18', glyph: '\u00A7' },
-  Science:    { color: '#A3E635', from: '#3A4A12', to: '#161F06', glyph: '\u269B' },
-  Gadgets:    { color: '#E879F9', from: '#4A1B57', to: '#1D0A22', glyph: '\u25C9' }
+// Category identity colours. Two sets, because a hue that reads well on navy
+// is too pale on white and vice versa.
+const DARK = {
+  AI:          { color: '#8f7dff', glyph: '\u2726' },
+  Security:    { color: '#f2708a', glyph: '\u26A1' },
+  Startups:    { color: '#f2c14e', glyph: '\u25B2' },
+  Hardware:    { color: '#38cfe0', glyph: '\u25A3' },
+  'Dev Tools': { color: '#3ecf9a', glyph: '\u2318' },
+  Space:       { color: '#6ba6ff', glyph: '\u2727' },
+  Policy:      { color: '#e07bf0', glyph: '\u00A7' },
+  Science:     { color: '#a3e635', glyph: '\u269B' },
+  Gadgets:     { color: '#c9a6ff', glyph: '\u25C9' }
 }
 
-export const styleFor = (cat) => CATEGORY_STYLE[cat] || CATEGORY_STYLE.AI
+const LIGHT = {
+  AI:          { color: '#5a48dd', glyph: '\u2726' },
+  Security:    { color: '#c33d5a', glyph: '\u26A1' },
+  Startups:    { color: '#a5720c', glyph: '\u25B2' },
+  Hardware:    { color: '#0e7f8c', glyph: '\u25A3' },
+  'Dev Tools': { color: '#0e8a63', glyph: '\u2318' },
+  Space:       { color: '#2b62c4', glyph: '\u2727' },
+  Policy:      { color: '#a03bb8', glyph: '\u00A7' },
+  Science:     { color: '#4f7f00', glyph: '\u269B' },
+  Gadgets:     { color: '#7a4bc4', glyph: '\u25C9' }
+}
+
+export const styleFor = (cat, theme = 'dark') => {
+  const set = theme === 'light' ? LIGHT : DARK
+  return set[cat] || set.AI
+}
 
 export function timeAgo(iso) {
   const then = new Date(iso).getTime()
@@ -35,4 +52,10 @@ export function shortNum(n) {
   return String(n)
 }
 
-export const SENTIMENT_COLOR = { Positive: '#34D399', Negative: '#FB7185', Mixed: '#FBBF24', Neutral: '#8B97AE' }
+export const SENTIMENT_COLOR = {
+  dark: { Positive: '#3ecf9a', Negative: '#f2708a', Mixed: '#f2c14e', Neutral: '#8e9ab2' },
+  light: { Positive: '#0e8a63', Negative: '#c33d5a', Mixed: '#a5720c', Neutral: '#59637e' }
+}
+
+export const sentimentColor = (label, theme = 'dark') =>
+  (theme === 'light' ? SENTIMENT_COLOR.light : SENTIMENT_COLOR.dark)[label] || 'var(--muted)'

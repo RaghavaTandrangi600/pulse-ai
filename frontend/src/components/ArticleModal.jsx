@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
-import { styleFor, timeAgo, SENTIMENT_COLOR } from '../lib/format.js'
+import { styleFor, timeAgo, sentimentColor } from '../lib/format.js'
+import { useThemeMode } from '../lib/theme.js'
 import { IconClose, IconLink, IconSpark } from './Icons.jsx'
 
 export default function ArticleModal({ article, onClose, onAsk, saved, onToggleSave }) {
+  const theme = useThemeMode()
   const [full, setFull] = useState(article)
-  const s = styleFor(article.category)
+  const s = styleFor(article.category, theme)
 
   useEffect(() => {
     let alive = true
@@ -17,14 +19,14 @@ export default function ArticleModal({ article, onClose, onAsk, saved, onToggleS
 
   const a = full || article
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label={a.title}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div
-          className="modal-hero"
-          style={{ '--thumb-bg': `linear-gradient(135deg, ${s.from}, ${s.to})`, '--cat': s.color }}
-        >
-          <button className="close-x" onClick={onClose}><IconClose style={{ width: 15, height: 15 }} /></button>
-          <div className="cat">{a.category} · {a.topics.join(' / ')}</div>
+        <div className="modal-head">
+          <button className="close-x" onClick={onClose} aria-label="Close"><IconClose /></button>
+          <div className="cat" style={{ color: s.color }}>
+            <span className="cat-dot" style={{ background: s.color }} />
+            {a.category} · {a.topics.join(' / ')}
+          </div>
           <h2>{a.title}</h2>
           <div className="meta">
             <b>{a.source}</b><span className="sep">·</span>
@@ -33,26 +35,29 @@ export default function ArticleModal({ article, onClose, onAsk, saved, onToggleS
             <span>{a.reading_minutes} min read</span>
           </div>
         </div>
+
         <div className="modal-body">
           <div className="ai-block">
             <div className="hd">
-              <IconSpark style={{ width: 13, height: 13 }} />
+              <IconSpark style={{ width: 12, height: 12 }} />
               AI brief · {a.engine === 'gemini' ? 'Gemini' : 'PULSE local engine'}
-              <span style={{ marginLeft: 'auto', color: SENTIMENT_COLOR[a.sentiment?.label] || 'var(--muted)', textTransform: 'none', letterSpacing: 0 }}>
+              <span className="tone" style={{ color: sentimentColor(a.sentiment?.label, theme) }}>
                 {a.sentiment?.label} tone
               </span>
             </div>
-            <p style={{ margin: '0 0 12px', fontSize: 13.5, lineHeight: 1.65, color: '#cfd8e6' }}>{a.summary}</p>
-            <h4 style={{ marginBottom: 8 }}>Key takeaways</h4>
-            <div className="takeaways">
+            <p className="lede">{a.summary}</p>
+
+            <h4>Key takeaways</h4>
+            <div className="takeaways" style={{ marginBottom: 0 }}>
               {a.takeaways.map((t, i) => (
-                <div className="takeaway" key={i} style={{ '--accent': s.color }}>
+                <div className="takeaway" key={i}>
                   <span className="n">{i + 1}</span><span>{t}</span>
                 </div>
               ))}
             </div>
-            <h4 style={{ marginBottom: 6 }}>Why it matters</h4>
-            <p style={{ margin: 0, fontSize: 12.8, lineHeight: 1.6, color: '#b3bdd0' }}>{a.why_it_matters}</p>
+
+            <h4>Why it matters</h4>
+            <p style={{ fontSize: 12.8, lineHeight: 1.65, color: 'var(--text-2)' }}>{a.why_it_matters}</p>
           </div>
 
           {a.keywords?.length ? (
@@ -66,7 +71,7 @@ export default function ArticleModal({ article, onClose, onAsk, saved, onToggleS
             <div className="article-text">{a.body || a.description}</div>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="modal-actions">
             <a className="btn primary" href={a.url} target="_blank" rel="noreferrer">
               <IconLink /> Read on {a.source}
             </a>

@@ -9,21 +9,23 @@ export default function FilterBar({ categories, category, setCategory, source, s
           key={c.category}
           className={`chip ${category === c.category ? 'active' : ''}`}
           onClick={() => setCategory(c.category)}
+          aria-pressed={category === c.category}
         >
           {c.category}<span className="n">{c.count}</span>
         </button>
       ))}
-      <div className="divider-v" />
-      <select className="select" value={source} onChange={(e) => setSource(e.target.value)}>
+      <div className="filter-selects">
+      <select className="select" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Filter by source">
         <option value="All">All sources</option>
         {sources.map((s) => <option key={s.source} value={s.source}>{s.source}</option>)}
       </select>
-      <select className="select" value={sort} onChange={(e) => setSort(e.target.value)}>
+      <select className="select" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort stories">
         <option value="latest">Newest first</option>
         <option value="importance">Most important</option>
         <option value="personalized">For you</option>
       </select>
-      <span style={{ marginLeft: 'auto', fontSize: 11.5, color: 'var(--dim)' }}>{count} stories</span>
+      </div>
+      <span className="count">{count} stories</span>
     </div>
   )
 }

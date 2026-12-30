@@ -2,9 +2,9 @@ export default function Ticker({ articles }) {
   if (!articles?.length) return null
   const items = [...articles, ...articles]
   return (
-    <div className="ticker">
+    <div className="ticker" role="marquee" aria-label="Latest headlines">
       <div className="ticker-label">
-        <span className="dot" /> BREAKING
+        <span className="dot" /> LIVE
       </div>
       <div className="ticker-track">
         {items.map((a, i) => (

@@ -11,26 +11,26 @@ export default function StatCards({ stats, todayCount }) {
   }
   const cards = [
     {
-      label: 'Articles tracked', value: shortNum(stats.articles), accent: '#7c5cff', Icon: IconLayers,
+      label: 'Articles tracked', value: shortNum(stats.articles), Icon: IconLayers,
       foot: <><b>{todayCount}</b> published in the last 24h</>
     },
     {
-      label: 'Live sources', value: stats.sources, accent: '#22d3ee', Icon: IconTarget,
+      label: 'Live sources', value: stats.sources, Icon: IconTarget,
       foot: <>RSS feeds, no manual curation</>
     },
     {
-      label: 'AI briefs generated', value: shortNum(stats.summaries), accent: '#a3e635', Icon: IconSpark,
+      label: 'AI briefs', value: shortNum(stats.summaries), Icon: IconSpark,
       foot: <>{stats.engine === 'gemini' ? 'Gemini 2.5 Flash' : 'Offline NLP engine'}</>
     },
     {
-      label: 'Reading time saved', value: `${Math.round(stats.minutes_saved / 60)}h`, accent: '#fbbf24', Icon: IconClock,
+      label: 'Reading saved', value: `${Math.round(stats.minutes_saved / 60)}h`, Icon: IconClock,
       foot: <>{stats.minutes_saved} minutes of articles skipped</>
     }
   ]
   return (
     <div className="stat-grid">
       {cards.map((c) => (
-        <div className="stat" key={c.label} style={{ '--accent': c.accent }}>
+        <div className="stat" key={c.label}>
           <div className="label">
             <span className="ico"><c.Icon /></span>
             {c.label}

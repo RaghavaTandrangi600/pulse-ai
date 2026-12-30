@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { IconChat, IconClose, IconSend, IconSpark } from './Icons.jsx'
+import { IconChat, IconClose, IconSend, IconPulse } from './Icons.jsx'
 
 const SUGGESTIONS = [
   'What happened with Gemini this week?',
@@ -60,22 +60,23 @@ export default function ChatDock({ open, setOpen, seedQuestion, clearSeed }) {
   }
 
   return (
-    <div className="chat-panel">
+    <div className="chat-panel" role="dialog" aria-label="PULSE AI assistant">
       <div className="chat-head">
-        <div className="brand-mark" style={{ width: 30, height: 30, borderRadius: 9, margin: 0 }}>
-          <IconSpark style={{ width: 15, height: 15, color: '#fff' }} />
+        <div className="brand-mark" aria-hidden="true">
+          <IconPulse />
         </div>
         <div>
           <div className="t">PULSE AI assistant</div>
           <div className="s">grounded in {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}'s feed</div>
         </div>
-        <button className="icon-btn" style={{ marginLeft: 'auto', width: 30, height: 30 }} onClick={() => setOpen(false)}>
+        <button className="icon-btn" style={{ marginLeft: 'auto', width: 30, height: 30 }} onClick={() => setOpen(false)} aria-label="Close assistant">
           <IconClose style={{ width: 14, height: 14 }} />
         </button>
       </div>
+
       <div className="chat-log" ref={logRef}>
         {messages.map((m, i) => (
-          <div className={`msg ${m.role}`} key={i}>
+          <div className={`msg ${m.role} ${m.failed ? 'failed' : ''}`} key={i}>
             {m.text}
             {m.sources?.length ? (
               <div className="srcs">
@@ -90,17 +91,21 @@ export default function ChatDock({ open, setOpen, seedQuestion, clearSeed }) {
           <div className="msg ai"><span className="typing"><i /><i /><i /></span></div>
         ) : null}
       </div>
+
       <div className="suggest">
         {SUGGESTIONS.map((s) => (
           <button key={s} onClick={() => ask(s)}>{s}</button>
         ))}
       </div>
-      <form
-        className="chat-input"
-        onSubmit={(e) => { e.preventDefault(); ask(input) }}
-      >
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about any story…" />
-        <button className="send" type="submit"><IconSend /></button>
+
+      <form className="chat-input" onSubmit={(e) => { e.preventDefault(); ask(input) }}>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask about any story…"
+          aria-label="Ask the assistant"
+        />
+        <button className="send" type="submit" aria-label="Send"><IconSend /></button>
       </form>
     </div>
   )
